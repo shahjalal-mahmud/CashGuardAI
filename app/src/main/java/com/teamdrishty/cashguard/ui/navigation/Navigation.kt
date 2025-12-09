@@ -19,7 +19,7 @@ fun Navigation() {
 
     NavHost(
         navController = navController,
-        startDestination = "splash" // Changed from "home" to "splash"
+        startDestination = "splash"
     ) {
         composable("splash") {
             SplashScreen(navController = navController)
@@ -27,8 +27,15 @@ fun Navigation() {
         composable("home") {
             HomeScreen(navController = navController)
         }
-        composable("scan") {
-            ScanScreen(navController = navController)
+        composable(
+            route = "scan/{noteType}",
+            arguments = listOf(navArgument("noteType") {
+                type = NavType.StringType
+                defaultValue = "200" // Default to 200 for backward compatibility
+            })
+        ) { backStackEntry ->
+            val noteType = backStackEntry.arguments?.getString("noteType") ?: "200"
+            ScanScreen(navController = navController, noteType = noteType)
         }
         composable(
             route = "result/{resultJson}",

@@ -32,14 +32,15 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanScreen(navController: NavController) {
+fun ScanScreen(navController: NavController, noteType: String = "200") {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasCameraPermission by remember { mutableStateOf(false) }
     var isAnalyzing by remember { mutableStateOf(false) }
     var showInstructions by remember { mutableStateOf(true) }
 
-    val cameraManager = remember { CameraXManager(context) }
+    // Pass the note type to CameraXManager
+    val cameraManager = remember { CameraXManager(context, noteType) }
     val coroutineScope = rememberCoroutineScope()
 
     // Reset when entering screen
@@ -52,7 +53,7 @@ fun ScanScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Scan 200 Taka Note") },
+                title = { Text("Scan $noteType Taka Note") }, // Dynamic title based on note type
                 navigationIcon = {
                     IconButton(onClick = {
                         // Stop camera properly when going back
@@ -132,7 +133,7 @@ fun ScanScreen(navController: NavController) {
                         if (isAnalyzing) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator()
-                                Text("Analyzing currency...", modifier = Modifier.padding(top = 8.dp))
+                                Text("Analyzing $noteType Taka note...", modifier = Modifier.padding(top = 8.dp))
                                 Text(
                                     "Please wait",
                                     style = MaterialTheme.typography.bodySmall,
@@ -142,7 +143,7 @@ fun ScanScreen(navController: NavController) {
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    "Point camera at 200 Taka note",
+                                    "Point camera at $noteType Taka note", // Dynamic instruction
                                     textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.titleMedium
                                 )

@@ -143,20 +143,22 @@ fun HomeScreen(navController: NavController) {
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { navController.navigate("scan") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .size(72.dp)
-                    .shadow(16.dp, shape = CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.PhotoCamera,
-                    contentDescription = "Scan Currency",
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-            }
+            // Remove or comment out the old FAB since we now have buttons in the HeroScanCard
+            // Or keep it as a general scan button that defaults to 500 Taka
+//            FloatingActionButton(
+//                onClick = { navController.navigate("scan/500") }, // Default to 500 Taka
+//                containerColor = MaterialTheme.colorScheme.primary,
+//                modifier = Modifier
+//                    .size(72.dp)
+//                    .shadow(16.dp, shape = CircleShape)
+//            ) {
+//                Icon(
+//                    imageVector = Icons.Filled.PhotoCamera,
+//                    contentDescription = "Scan Currency",
+//                    modifier = Modifier.size(32.dp),
+//                    tint = MaterialTheme.colorScheme.onPrimary
+//                )
+//            }
         }
     ) { paddingValues ->
         LazyColumn(
@@ -199,7 +201,7 @@ fun HeroScanCard(navController: NavController) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
-            .height(200.dp)
+            .height(240.dp) // Increased height to accommodate two buttons
             .shadow(
                 elevation = 16.dp,
                 shape = RoundedCornerShape(24.dp),
@@ -239,32 +241,68 @@ fun HeroScanCard(navController: NavController) {
                     )
                 }
 
-                Button(
-                    onClick = { navController.navigate("scan") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = PrimaryGradientEnd
-                    ),
-                    shape = RoundedCornerShape(16.dp)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                    // Button for 500 Taka note
+                    Button(
+                        onClick = { navController.navigate("scan/500") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = PrimaryGradientEnd
+                        ),
+                        shape = RoundedCornerShape(16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.PhotoCamera,
-                            contentDescription = null,
-                            tint = PrimaryGradientEnd
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "SCAN BANKNOTE",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PhotoCamera,
+                                contentDescription = null,
+                                tint = PrimaryGradientEnd
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "SCAN 500 TAKA",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Button for 200 Taka note
+                    Button(
+                        onClick = { navController.navigate("scan/200") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PrimaryGradientEnd.copy(alpha = 0.2f),
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PhotoCamera,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "SCAN 200 TAKA",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }

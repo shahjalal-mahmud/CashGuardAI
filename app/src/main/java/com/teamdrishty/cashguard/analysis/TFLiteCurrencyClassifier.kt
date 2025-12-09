@@ -9,14 +9,14 @@ import org.tensorflow.lite.task.vision.classifier.Classifications
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
-class TFLiteCurrencyClassifier(context: Context) {
+class TFLiteCurrencyClassifier(private val context: Context, private val noteType: String = "200") {
 
     private val classifier: ImageClassifier?
     private val labels: List<String>
 
     init {
-        // Load labels first
-        labels = loadLabels(context)
+        // Load labels based on note type
+        labels = loadLabels(context, noteType)
 
         // Initialize classifier with error handling
         classifier = try {
@@ -24,41 +24,50 @@ class TFLiteCurrencyClassifier(context: Context) {
                 .setMaxResults(1)
                 .build()
 
+            val modelFileName = if (noteType == "500") "model_500.tflite" else "model_200.tflite"
+
             ImageClassifier.createFromFileAndOptions(
                 context,
-                "model.tflite",
+                modelFileName,
                 options
             )
         } catch (e: Exception) {
-            Log.e("TFLiteCurrencyClassifier", "Failed to initialize classifier", e)
+            Log.e("TFLiteCurrencyClassifier", "Failed to initialize classifier for $noteType tk note", e)
             null
         }
 
         if (classifier != null) {
-            Log.d("TFLiteCurrencyClassifier", "Model loaded successfully")
+            Log.d("TFLiteCurrencyClassifier", "Model for $noteType tk loaded successfully")
             Log.d("TFLiteCurrencyClassifier", "Available labels: $labels")
         } else {
-            Log.e("TFLiteCurrencyClassifier", "Model failed to load")
+            Log.e("TFLiteCurrencyClassifier", "Model for $noteType tk failed to load")
         }
     }
 
-    private fun loadLabels(context: Context): List<String> {
+    private fun loadLabels(context: Context, noteType: String): List<String> {
+        val fileName = if (noteType == "500") "labels_500.txt" else "labels_200.txt"
+
         return try {
-            val inputStream = context.assets.open("labels.txt")
+            val inputStream = context.assets.open(fileName)
             val reader = BufferedReader(InputStreamReader(inputStream))
             val labels = mutableListOf<String>()
             reader.useLines { lines ->
                 lines.forEach { label ->
-                    // For labels like "0 Real 200 Notes", extract "Real 200 Notes"
+                    // For labels like "0 Real 500 Notes", extract "Real 500 Notes"
                     val cleanedLabel = label.substringAfter(" ").trim()
                     labels.add(cleanedLabel)
                 }
             }
-            Log.d("TFLiteCurrencyClassifier", "Successfully loaded ${labels.size} labels: $labels")
+            Log.d("TFLiteCurrencyClassifier", "Successfully loaded ${labels.size} labels from $fileName: $labels")
             labels
         } catch (e: Exception) {
-            Log.e("TFLiteCurrencyClassifier", "Failed to load labels.txt", e)
-            listOf("Real 200 Notes", "Fake 200 Notes") // Fallback
+            Log.e("TFLiteCurrencyClassifier", "Failed to load $fileName", e)
+            // Fallback labels
+            if (noteType == "500") {
+                listOf("Real 500 Notes", "Fake 500 Notes")
+            } else {
+                listOf("Real 200 Notes", "Fake 200 Notes")
+            }
         }
     }
 
@@ -69,7 +78,7 @@ class TFLiteCurrencyClassifier(context: Context) {
         }
 
         return try {
-            // Resize bitmap to expected input size - try common sizes
+            // Resize bitmap to expected input size
             val resizedBitmap = Bitmap.createScaledBitmap(bitmap, 224, 224, true)
             val tensorImage = TensorImage.fromBitmap(resizedBitmap)
 
@@ -85,7 +94,7 @@ class TFLiteCurrencyClassifier(context: Context) {
                     category.label
                 }
 
-                Log.d("TFLiteCurrencyClassifier", "Detection: '$labelName' (${(category.score * 100).toInt()}%)")
+                Log.d("TFLiteCurrencyClassifier", "Detection for $noteType tk: '$labelName' (${(category.score * 100).toInt()}%)")
 
                 Pair(labelName, category.score)
             } else {

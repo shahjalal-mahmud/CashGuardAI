@@ -16,7 +16,6 @@ import androidx.lifecycle.LifecycleOwner
 import com.teamdrishty.cashguard.analysis.TFLiteCurrencyClassifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ExecutorService
@@ -25,14 +24,15 @@ import java.util.concurrent.Executors
 data class ClassificationResult(
     val isAuthentic: Boolean,
     val denomination: String,
-    val confidence: Float
+    val confidence: Float,
+    val noteType: String // Add this field to track which note was scanned
 )
 
-class CameraXManager(private val context: Context) {
+class CameraXManager(private val context: Context, private val noteType: String = "200") {
 
     private var cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private var imageAnalyzer: ImageAnalysis? = null
-    private val classifier = TFLiteCurrencyClassifier(context)
+    private val classifier = TFLiteCurrencyClassifier(context, noteType)
 
     // Add these variables for better control
     private var isAnalyzing = false
@@ -76,42 +76,43 @@ class CameraXManager(private val context: Context) {
                                     val bitmap = image.toBitmap()
                                     val (label, confidence) = classifier.classify(bitmap)
 
-                                    Log.d("CameraXManager", "Classification: '$label', Confidence: $confidence")
+                                    Log.d("CameraXManager", "Classification for $noteType tk: '$label', Confidence: $confidence")
 
                                     // Only proceed if confidence is high enough
                                     if (confidence >= CONFIDENCE_THRESHOLD) {
                                         consecutiveHighConfidenceCount++
-                                        Log.d("CameraXManager", "High confidence detection #$consecutiveHighConfidenceCount")
+                                        Log.d("CameraXManager", "High confidence detection #$consecutiveHighConfidenceCount for $noteType tk")
 
                                         // Only trigger result after multiple consistent detections
                                         if (consecutiveHighConfidenceCount >= REQUIRED_CONSECUTIVE_DETECTIONS) {
                                             // Enhanced logic for your specific labels
                                             val isAuthentic = when {
                                                 label.contains("real", ignoreCase = true) -> true
-                                                label.contains("Real 200 Notes", ignoreCase = true) -> true
+                                                label.contains("Real", ignoreCase = true) -> true
                                                 else -> false
                                             }
 
-                                            val denomination = "200 Taka"
+                                            val denomination = "$noteType Taka"
 
-                                            Log.d("CameraXManager", "Triggering result: Authentic=$isAuthentic")
+                                            Log.d("CameraXManager", "Triggering result for $noteType tk: Authentic=$isAuthentic")
 
                                             onImageClassified(
                                                 ClassificationResult(
                                                     isAuthentic = isAuthentic,
                                                     denomination = denomination,
-                                                    confidence = confidence
+                                                    confidence = confidence,
+                                                    noteType = noteType // Pass the note type
                                                 )
                                             )
                                             // Reset counter after successful detection
                                             consecutiveHighConfidenceCount = 0
                                         }
                                     } else {
-                                        Log.d("CameraXManager", "Low confidence: $confidence, resetting counter")
+                                        Log.d("CameraXManager", "Low confidence for $noteType tk: $confidence, resetting counter")
                                         consecutiveHighConfidenceCount = 0 // Reset counter on low confidence
                                     }
                                 } catch (e: Exception) {
-                                    Log.e("CameraXManager", "Image classification failed", e)
+                                    Log.e("CameraXManager", "Image classification failed for $noteType tk", e)
                                     consecutiveHighConfidenceCount = 0
                                 } finally {
                                     image.close()

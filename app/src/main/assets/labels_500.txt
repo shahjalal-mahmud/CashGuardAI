@@ -1,0 +1,2 @@
+0 Real 500 Notes
+1 Fake 500 Notes
