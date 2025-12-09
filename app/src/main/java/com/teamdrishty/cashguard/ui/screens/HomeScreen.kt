@@ -143,20 +143,7 @@ fun HomeScreen(navController: NavController) {
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { navController.navigate("scan") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .size(72.dp)
-                    .shadow(16.dp, shape = CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.PhotoCamera,
-                    contentDescription = "Scan Currency",
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
-            }
+
         }
     ) { paddingValues ->
         LazyColumn(
@@ -199,7 +186,7 @@ fun HeroScanCard(navController: NavController) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
-            .height(200.dp)
+            .height(240.dp)  // Increased height
             .shadow(
                 elevation = 16.dp,
                 shape = RoundedCornerShape(24.dp),
@@ -233,41 +220,64 @@ fun HeroScanCard(navController: NavController) {
                         color = Color.White
                     )
                     Text(
-                        text = "AI-powered counterfeit detection for Bangladeshi Taka",
+                        text = "AI-powered counterfeit detection",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.9f)
                     )
                 }
 
-                Button(
-                    onClick = { navController.navigate("scan") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = PrimaryGradientEnd
-                    ),
-                    shape = RoundedCornerShape(16.dp)
+                // Two buttons for 200 and 500 Taka
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PhotoCamera,
-                            contentDescription = null,
-                            tint = PrimaryGradientEnd
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "SCAN BANKNOTE",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    ScanButton(
+                        denomination = "200 Taka",
+                        onClick = { navController.navigate("scan/200") },
+                        color = Color.White
+                    )
+                    ScanButton(
+                        denomination = "500 Taka",
+                        onClick = { navController.navigate("scan/500") },
+                        color = Color.White
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun ScanButton(
+    denomination: String,
+    onClick: () -> Unit,
+    color: Color
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = color,
+            contentColor = PrimaryGradientEnd
+        ),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PhotoCamera,
+                contentDescription = null,
+                tint = PrimaryGradientEnd
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "SCAN $denomination",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -32,33 +35,70 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanScreen(navController: NavController) {
+fun ScanScreen(navController: NavController, denomination: String? = "200") {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasCameraPermission by remember { mutableStateOf(false) }
     var isAnalyzing by remember { mutableStateOf(false) }
-    var showInstructions by remember { mutableStateOf(true) }
+
+    // Get denomination from navigation or default to 200
+    val selectedDenomination = remember { mutableStateOf(denomination ?: "200") }
 
     val cameraManager = remember { CameraXManager(context) }
     val coroutineScope = rememberCoroutineScope()
 
-    // Reset when entering screen
+    // Set denomination when screen is created or denomination changes
+    LaunchedEffect(selectedDenomination.value) {
+        cameraManager.setDenomination(selectedDenomination.value)
+    }
+
+    // Clean up on exit
     DisposableEffect(Unit) {
         onDispose {
-            // Clean up if needed
+            // Camera cleanup will be handled when navigating away
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Scan 200 Taka Note") },
+                title = {
+                    Text(
+                        text = "Scan ${selectedDenomination.value} Taka Note",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = {
-                        // Stop camera properly when going back
                         navController.popBackStack()
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    // Denomination selection radio buttons
+                    Row(
+                        modifier = Modifier
+                            .padding(end = 16.dp)
+                            .selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DenominationRadioButton(
+                            value = "200",
+                            selectedValue = selectedDenomination.value,
+                            onValueSelected = {
+                                selectedDenomination.value = it
+                                cameraManager.setDenomination(it)
+                            }
+                        )
+                        DenominationRadioButton(
+                            value = "500",
+                            selectedValue = selectedDenomination.value,
+                            onValueSelected = {
+                                selectedDenomination.value = it
+                                cameraManager.setDenomination(it)
+                            }
+                        )
                     }
                 }
             )
@@ -99,7 +139,7 @@ fun ScanScreen(navController: NavController) {
 
                                     coroutineScope.launch(Dispatchers.Main) {
                                         try {
-                                            // Show analyzing state for longer
+                                            // Show analyzing state
                                             delay(2000L)
 
                                             // Serialize the ClassificationResult to JSON
@@ -132,7 +172,10 @@ fun ScanScreen(navController: NavController) {
                         if (isAnalyzing) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator()
-                                Text("Analyzing currency...", modifier = Modifier.padding(top = 8.dp))
+                                Text(
+                                    "Analyzing ${selectedDenomination.value} Taka note...",
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
                                 Text(
                                     "Please wait",
                                     style = MaterialTheme.typography.bodySmall,
@@ -142,7 +185,7 @@ fun ScanScreen(navController: NavController) {
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    "Point camera at 200 Taka note",
+                                    "Point camera at ${selectedDenomination.value} Taka note",
                                     textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.titleMedium
                                 )
@@ -156,10 +199,8 @@ fun ScanScreen(navController: NavController) {
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // Add a manual capture button as alternative
                                 Button(
                                     onClick = {
-                                        // You can add manual capture logic here
                                         isAnalyzing = true
                                         coroutineScope.launch {
                                             delay(3000L) // Simulate analysis
@@ -190,7 +231,6 @@ fun ScanScreen(navController: NavController) {
                             val frameWidth = width * 0.8f
                             val frameHeight = frameWidth * 0.5f // Banknote aspect ratio
 
-                            // Draw scanning frame
                             drawRect(
                                 color = Color.Green.copy(alpha = 0.3f),
                                 topLeft = Offset((width - frameWidth) / 2, (height - frameHeight) / 2),
@@ -202,6 +242,36 @@ fun ScanScreen(navController: NavController) {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun DenominationRadioButton(
+    value: String,
+    selectedValue: String,
+    onValueSelected: (String) -> Unit
+) {
+    val isSelected = value == selectedValue
+
+    Row(
+        modifier = Modifier
+            .selectable(
+                selected = isSelected,
+                onClick = { onValueSelected(value) },
+                role = Role.RadioButton
+            )
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = isSelected,
+            onClick = null // null because click is handled by the parent Row
+        )
+        Text(
+            text = "${value} Taka",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(start = 4.dp)
+        )
     }
 }
 

@@ -19,7 +19,7 @@ fun Navigation() {
 
     NavHost(
         navController = navController,
-        startDestination = "splash" // Changed from "home" to "splash"
+        startDestination = "splash"
     ) {
         composable("splash") {
             SplashScreen(navController = navController)
@@ -27,9 +27,7 @@ fun Navigation() {
         composable("home") {
             HomeScreen(navController = navController)
         }
-        composable("scan") {
-            ScanScreen(navController = navController)
-        }
+
         composable(
             route = "result/{resultJson}",
             arguments = listOf(navArgument("resultJson") { type = NavType.StringType })
@@ -39,6 +37,24 @@ fun Navigation() {
             EnhancedResultScreen(
                 navController = navController,
                 result = result
+            )
+        }
+
+        // FIXED: Only ONE scan route with optional denomination parameter
+        composable(
+            route = "scan/{denomination}?",
+            arguments = listOf(
+                navArgument("denomination") {
+                    type = NavType.StringType
+                    defaultValue = "200"  // Default to 200 Taka
+                    nullable = true
+                }
+            )
+        ) { backStackEntry ->
+            val denomination = backStackEntry.arguments?.getString("denomination") ?: "200"
+            ScanScreen(
+                navController = navController,
+                denomination = denomination
             )
         }
     }

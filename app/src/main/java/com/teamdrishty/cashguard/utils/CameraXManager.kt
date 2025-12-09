@@ -37,10 +37,19 @@ class CameraXManager(private val context: Context) {
     // Add these variables for better control
     private var isAnalyzing = false
     private var lastAnalysisTime = 0L
-    private val ANALYSIS_INTERVAL = 1500L // Analyze every 1.5 seconds
-    private val CONFIDENCE_THRESHOLD = 0.8f // Only accept results with 80%+ confidence
+    private val ANALYSIS_INTERVAL = 1500L
+    private val CONFIDENCE_THRESHOLD = 0.8f
     private var consecutiveHighConfidenceCount = 0
-    private val REQUIRED_CONSECUTIVE_DETECTIONS = 2 // Require 2 consecutive high-confidence detections
+    private val REQUIRED_CONSECUTIVE_DETECTIONS = 2
+
+    // Current denomination to scan for
+    private var currentDenomination = "200" // Default
+
+    fun setDenomination(denomination: String) {
+        currentDenomination = denomination
+        consecutiveHighConfidenceCount = 0 // Reset counter when changing denomination
+        Log.d("CameraXManager", "Set denomination to: $denomination")
+    }
 
     fun startCamera(
         previewView: PreviewView,
@@ -66,7 +75,6 @@ class CameraXManager(private val context: Context) {
                     analysis.setAnalyzer(cameraExecutor) { image ->
                         val currentTime = System.currentTimeMillis()
 
-                        // Only analyze if enough time has passed since last analysis
                         if (!isAnalyzing && (currentTime - lastAnalysisTime) > ANALYSIS_INTERVAL) {
                             isAnalyzing = true
                             lastAnalysisTime = currentTime
@@ -74,27 +82,37 @@ class CameraXManager(private val context: Context) {
                             coroutineScope.launch(Dispatchers.IO) {
                                 try {
                                     val bitmap = image.toBitmap()
-                                    val (label, confidence) = classifier.classify(bitmap)
+                                    val (label, confidence) = classifier.classify(bitmap, currentDenomination)
 
-                                    Log.d("CameraXManager", "Classification: '$label', Confidence: $confidence")
+                                    Log.d("CameraXManager", "Classification for $currentDenomination: '$label', Confidence: $confidence")
 
-                                    // Only proceed if confidence is high enough
                                     if (confidence >= CONFIDENCE_THRESHOLD) {
                                         consecutiveHighConfidenceCount++
-                                        Log.d("CameraXManager", "High confidence detection #$consecutiveHighConfidenceCount")
+                                        Log.d("CameraXManager", "High confidence detection #$consecutiveHighConfidenceCount for $currentDenomination")
 
-                                        // Only trigger result after multiple consistent detections
                                         if (consecutiveHighConfidenceCount >= REQUIRED_CONSECUTIVE_DETECTIONS) {
-                                            // Enhanced logic for your specific labels
-                                            val isAuthentic = when {
-                                                label.contains("real", ignoreCase = true) -> true
-                                                label.contains("Real 200 Notes", ignoreCase = true) -> true
+                                            // Determine authenticity based on denomination
+                                            val isAuthentic = when (currentDenomination) {
+                                                "200" -> when {
+                                                    label.contains("real", ignoreCase = true) -> true
+                                                    label.contains("Real 200 Notes", ignoreCase = true) -> true
+                                                    else -> false
+                                                }
+                                                "500" -> when {
+                                                    label.contains("real", ignoreCase = true) -> true
+                                                    label.contains("Real 500 Notes", ignoreCase = true) -> true
+                                                    else -> false
+                                                }
                                                 else -> false
                                             }
 
-                                            val denomination = "200 Taka"
+                                            val denomination = when (currentDenomination) {
+                                                "200" -> "200 Taka"
+                                                "500" -> "500 Taka"
+                                                else -> "$currentDenomination Taka"
+                                            }
 
-                                            Log.d("CameraXManager", "Triggering result: Authentic=$isAuthentic")
+                                            Log.d("CameraXManager", "Triggering result: Authentic=$isAuthentic, Denomination=$denomination")
 
                                             onImageClassified(
                                                 ClassificationResult(
@@ -103,12 +121,11 @@ class CameraXManager(private val context: Context) {
                                                     confidence = confidence
                                                 )
                                             )
-                                            // Reset counter after successful detection
                                             consecutiveHighConfidenceCount = 0
                                         }
                                     } else {
                                         Log.d("CameraXManager", "Low confidence: $confidence, resetting counter")
-                                        consecutiveHighConfidenceCount = 0 // Reset counter on low confidence
+                                        consecutiveHighConfidenceCount = 0
                                     }
                                 } catch (e: Exception) {
                                     Log.e("CameraXManager", "Image classification failed", e)
@@ -119,13 +136,11 @@ class CameraXManager(private val context: Context) {
                                 }
                             }
                         } else {
-                            // Skip this frame
                             image.close()
                         }
                     }
                 }
 
-            // Select back camera
             val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
 
             try {
@@ -144,9 +159,9 @@ class CameraXManager(private val context: Context) {
 
     fun shutdown() {
         cameraExecutor.shutdown()
+        classifier.cleanup()
     }
 
-    // Extension function to convert ImageProxy to Bitmap
     private fun ImageProxy.toBitmap(): Bitmap {
         val yBuffer = planes[0].buffer
         val uBuffer = planes[1].buffer
