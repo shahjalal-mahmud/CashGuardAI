@@ -1,7 +1,5 @@
 # 💵🤖 CashGuard AI - Counterfeit Taka Detection System
 
-![Header](https://via.placeholder.com/1200x400/0A0F1C/00E676?text=CashGuard+AI+-+Secure+Your+Currency)
-
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-1.9.0-blue.svg" />
   <img src="https://img.shields.io/badge/Android-24%2B-brightgreen.svg" />
@@ -41,9 +39,10 @@ Our solution empowers individuals, businesses, and financial institutions with a
 
 ## 📱 Screenshots
 
-| Splash Screen | Home Screen | Result | Results |
-|:--------------:|:------------:|:----------------:|:--------:|
-| <img src="https://ibb.co.com/fYvtkzn2" width="200"/> | <img src="https://ibb.co.com/cX27jZJJ" width="200"/> | <img src="https://ibb.co.com/Q34ftbnQ" width="200"/> | <img src="https://ibb.co.com/j90snBQM" width="200"/> |
+| Splash Screen | Home Screen | Results |
+|:---:|:---:|:---:|
+| <img src="https://github.com/user-attachments/assets/6addffed-5be2-464a-9962-971cb7aa1f86" width="250"> | <img src="https://github.com/user-attachments/assets/6bca7a21-b82c-4b35-9f60-dbe42b51da19" width="250"> | <img src="https://github.com/user-attachments/assets/a816db34-f73c-4ddc-939e-60746a59a333" width="250"> |
+
 
 ---
 
